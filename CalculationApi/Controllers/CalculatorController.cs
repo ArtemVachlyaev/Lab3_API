@@ -1,58 +1,86 @@
-﻿// Controllers/CalculatorController.cs
+﻿
 using Microsoft.AspNetCore.Mvc;
-using CalculationApi.Models; // Для модели Calculation
+using CalculationApi.Models; 
 
-[Route("api/[controller]")] // Адрес: /api/calculator
-[ApiController]
-public class CalculatorController : ControllerBase
+namespace CalculationApi.Controllers
 {
-    private readonly AppDbContext _context; // Принимаем контекст БД
-
-    // Конструктор: DbContext внедряется автоматически
-    public CalculatorController(AppDbContext context)
+    [ApiController]
+    [Route("api/[controller]")]
+    public class CalculatorController : ControllerBase
     {
-        _context = context;
-    }
+        private readonly AppDbContext _context;
 
-    // Модель для приема данных от клиента (DTO)
-    public class CalcRequest
-    {
-        public double A { get; set; }
-        public double B { get; set; }
-    }
 
-    // 1. Метод для вычисления (POST)
-    [HttpPost("calculate")] // Адрес: /api/calculator/calculate
-    public IActionResult Calculate([FromBody] CalcRequest request)
-    {
-        if (request == null)
-            return BadRequest("Нет данных");
-
-        // Выполнение операции умножения (Вариант 2)
-        double result = request.A * request.B;
-
-        // Создание объекта для сохранения в БД
-        var calculation = new Calculation
+        public CalculatorController(AppDbContext context)
         {
-            A = request.A,
-            B = request.B,
-            Result = result,
-            CreatedAt = DateTime.Now // Текущее время
-        };
+            _context = context;
+        }
 
-        // Сохранение в базу данных
-        _context.Calculations.Add(calculation);
-        _context.SaveChanges(); // Фиксация изменений
+        public class CalcRequest
+        {
+            public double A { get; set; }
+            public double B { get; set; }
+        }
 
-        // Возвращаем результат клиенту
-        return Ok(new { Result = result });
-    }
 
-    // 2. Метод для получения истории (GET)
-    [HttpGet] // Адрес: /api/calculator
-    public List<Calculation> GetAll()
-    {
-        // Получаем все записи из таблицы
-        return _context.Calculations.ToList();
+        [HttpPost("calculate")]
+        public IActionResult Calculate([FromBody] CalcRequest request)
+        {
+            if (request == null)
+                return BadRequest("Нет данных");
+
+       
+            double result = request.A * request.B;
+
+       
+            var calculation = new Calculation
+            {
+                A = request.A,
+                B = request.B,
+                Result = result,
+                CreatedAt = DateTime.Now
+            };
+
+            _context.Calculations.Add(calculation);
+            _context.SaveChanges();
+
+            return Ok(new { Result = result });
+        }
+
+      
+        [HttpGet]
+        public List<Calculation> GetAll()
+        {
+            return _context.Calculations.ToList();
+        }
+
+       
+        [HttpGet("{id}")]
+        public ActionResult<Calculation> GetById(int id)
+        {
+            var calculation = _context.Calculations.FirstOrDefault(c => c.Id == id);
+
+            if (calculation == null)
+            {
+                return NotFound($"Запись с ID {id} не найдена");
+            }
+
+            return calculation;
+        }
+
+      
+        [HttpGet("add/{a}/{b}")]
+        public double AddFromUrl(double a, double b)
+        {
+            
+            return a * b;
+        }
+
+      
+        [HttpGet("multiply/{a}/{b}")]
+        public double MultiplyFromUrl(double a, double b)
+        {
+            return a * b;
+        }
     }
 }
